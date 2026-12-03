@@ -1,59 +1,63 @@
-# FachprojektProject
+# Plan-Smart – KI-gestützter Tagesassistent
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.1.
+Teamprojekt (Fachprojekt, TU Dortmund, WS 2025/26). Eine Web-App (PWA), die den Tag morgens plant und abends reflektiert. Ein **lokales LLM über Ollama** erstellt den Morgenplan aus Wetter, Stimmung und bisherigen Einträgen und schlägt Journal-Themen vor.
 
-## Development server
+## Funktionen
+- Registrierung/Login mit **JWT** (Access + Refresh Token)
+- **Morgenplan** (`/morning/plan`): KI-Vorschlag auf Basis von Wetter (OpenWeatherMap) und Mustern aus der Historie
+- **Abend-Reflexion** und **Journal** (CRUD, Stimmungs-Tracking, KI-Vorschläge)
+- **Pattern-Service**: erkennt Muster in Stimmung/Einträgen für eine einfache Vorhersage
+- **Scheduler**: erzeugt Morgenpläne und bereitet Abenddaten zeitgesteuert vor
+- Verlauf und Einstellungen (Stadt, Benachrichtigungen)
 
-To start a local development server, run:
+## Architektur
+```mermaid
+flowchart LR
+    U[Nutzer:in<br/>Browser / PWA] --> FE[Angular-Frontend<br/>Auth-Guard + JWT-Interceptor]
+    FE -- REST / JSON + JWT --> API[Flask REST-API<br/>Blueprints]
+    API --> SVC[Services<br/>AI · Weather · Pattern · Scheduler]
+    API --> DB[(SQLite<br/>SQLAlchemy)]
+    SVC --> LLM[Ollama<br/>gemma3:4b lokal]
+    SVC --> W[OpenWeatherMap API]
+    SVC --> DB
+```
 
+**Schichten im Backend**
+- `routes/` – Blueprints: auth, morning, evening, today, journal, history, settings, scheduler
+- `services/` – Geschäftslogik: KI-Prompts, Wetter, Mustererkennung, zeitgesteuerte Abläufe
+- `models/` – SQLAlchemy-Modelle
+
+**Datenmodell**
+```mermaid
+erDiagram
+    USERS ||--|| USER_SETTINGS : hat
+    USERS ||--o{ MORNING_SESSIONS : plant
+    USERS ||--o{ EVENING_PROMPTS : reflektiert
+    USERS ||--o{ JOURNAL_ENTRIES : schreibt
+    TOKEN_BLOCKLIST
+```
+
+## Starten
 ```bash
+# Backend
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env      # Schlüssel eintragen
+ollama pull gemma3:4b
+python run.py
+
+# Frontend
+cd frontend
+npm install
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Mein Beitrag (Tarek)
+Schwerpunkt **Datenbank**:
+- Datenbankschema und SQLAlchemy-Modelle (SQLite), CRUD-Operationen
+- Datenmigrationen (z. B. `migrate_moods.py`)
+- Außerdem: Vorhersagefunktion fertiggestellt, Frontend-Fixes, finaler Merge (PR #3)
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Team
+Oleh Sobol · Cleo Djousse · Sultan Suleyman · Tarek Alsaleh
